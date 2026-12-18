@@ -8,6 +8,7 @@ export const AuthProvider = ({ children }) => {
   const [profile, setProfile] = useState(null);
   const [ready, setReady] = useState(false);
   const [recovering, setRecovering] = useState(false);
+  const [profileBlocked, setProfileBlocked] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -35,13 +36,23 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
+    // If the database can't be reached (often a browser extension blocking it),
+    // say so instead of waiting forever.
+    const slow = setTimeout(() => alive && setProfileBlocked(true), 12000);
     backend
       .getProfile(user)
       .then((p) => alive && setProfile(p))
       .catch(() => alive && setProfile({ id: userId, email: user.email, name: "", phone: "", role: "customer" }))
-      .finally(() => alive && setReady(true));
+      .finally(() => {
+        clearTimeout(slow);
+        if (alive) {
+          setProfileBlocked(false);
+          setReady(true);
+        }
+      });
     return () => {
       alive = false;
+      clearTimeout(slow);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
@@ -57,6 +68,7 @@ export const AuthProvider = ({ children }) => {
     isAdmin: !!user && profile?.role === "admin",
     recovering,
     setRecovering,
+    profileBlocked,
     signIn: backend.signIn,
     signUp: async (data) => {
       const res = await backend.signUp(data);

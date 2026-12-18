@@ -132,14 +132,14 @@ const nav = [
 ];
 
 const AdminApp = () => {
-  const { user, profile, ready, isAdmin, signOut } = useAuth();
+  const { user, profile, ready, isAdmin, signOut, profileBlocked } = useAuth();
   const [sideOpen, setSideOpen] = useState(false);
   const { orders, requests } = useStore();
   const newRequests = requests.filter((r) => r.status === "new").length;
   const { pathname } = useLocation();
   const pending = orders.filter((o) => o.status === "pending").length;
 
-  if (!ready) return <AdminLoading />;
+  if (!ready) return <AdminLoading blocked={profileBlocked} />;
   if (!user) return <AdminLogin />;
   if (!isAdmin) return <NoAccess email={profile?.email || user.email} onSignOut={signOut} />;
 
