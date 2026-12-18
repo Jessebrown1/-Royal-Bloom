@@ -33,7 +33,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { seedProducts } from "../../data/products";
-import { gisReady, googleAccessToken, loadGis } from "../googleIdentity";
+import { gisReady, googleAccessToken, loadGis, startGoogleRedirect } from "../googleIdentity";
 
 const friendly = (e) => {
   const code = e?.code || "";
@@ -293,10 +293,28 @@ export const createFirebaseBackend = (config, { googleClientId } = {}) => {
     prepareGoogle() {
       if (googleClientId) loadGis().catch(() => {});
     },
-    signInWithGoogle: wrap(async () => {
-      // Preferred: Google's own pop-up → access token → Firebase credential.
-      if (googleClientId && gisReady()) {
-        const token = await googleAccessToken(googleClientId);
+    signInWithGoogleToken: wrap(async (token) => {
+      await signInWithCredential(auth, GoogleAuthProvider.credential(null, token));
+    }),
+    signInWithGoogle: wrap(async (next) => {
+      if (googleClientId) {
+        // Google's script didn't load (e.g. blocked): go to Google in this tab instead.
+        if (!gisReady()) {
+          startGoogleRedirect(googleClientId, next);
+          return new Promise(() => {});
+        }
+        // Preferred: Google's own pop-up → access token → Firebase credential.
+        let token;
+        try {
+          token = await googleAccessToken(googleClientId);
+        } catch (e) {
+          // Pop-up blocked by the browser or an extension: same, but in this tab.
+          if (e?.code === "gis/popup_failed_to_open") {
+            startGoogleRedirect(googleClientId, next);
+            return new Promise(() => {});
+          }
+          throw e;
+        }
         await signInWithCredential(auth, GoogleAuthProvider.credential(null, token));
         return;
       }

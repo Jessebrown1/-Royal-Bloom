@@ -1709,3 +1709,8 @@ body.is-loaded .hz-shot img { animation: shotImg 1.8s var(--ease) calc(var(--k) 
 .crash-details { max-width: 520px; font-size: 0.8rem; color: var(--mute); }
 .crash-details summary { cursor: pointer; }
 .crash-details code { display: block; margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); text-align: left; white-space: pre-wrap; word-break: break-word; }
+
+/* Google sign-in return page */
+.g-return { min-height: 60vh; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; }
+.g-return .admin-spinner, .g-return-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line-2); border-top-color: var(--accent); animation: adSpin 0.8s linear infinite; }
+@keyframes adSpin { to { transform: rotate(360deg); } }

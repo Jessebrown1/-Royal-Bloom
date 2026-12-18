@@ -24,6 +24,7 @@ const Wishlist = lazy(() => import("./pages/Wishlist"));
 const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Custom = lazy(() => import("./pages/Custom"));
+const GoogleReturn = lazy(() => import("./pages/GoogleReturn"));
 const Account = lazy(() => import("./pages/Account"));
 const Login = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.Login })));
 const Register = lazy(() => import("./pages/AuthPages").then((m) => ({ default: m.Register })));
@@ -85,6 +86,7 @@ const App = () => {
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/custom" element={<Custom />} />
+            <Route path="/auth/google" element={<GoogleReturn />} />
             <Route path="/account" element={<Account />} />
             <Route path="/account/login" element={<Login />} />
             <Route path="/account/register" element={<Register />} />

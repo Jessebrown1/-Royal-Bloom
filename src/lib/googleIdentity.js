@@ -36,3 +36,48 @@ export const googleAccessToken = (clientId) =>
     });
     client.requestAccessToken();
   });
+
+// ---------- Full-page fallback (no pop-up, no Firebase redirect pages) ----------
+// The whole tab goes to Google and comes back to /auth/google with a token.
+// The check value lives in localStorage, which survives the trip.
+const STATE_KEY = "rb_google_oauth";
+export const safeNext = (n) => (typeof n === "string" && n.startsWith("/") && !n.startsWith("//") ? n : "/account");
+
+export const startGoogleRedirect = (clientId, next) => {
+  const state = (crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`).replace(/[^\w-]/g, "");
+  try {
+    localStorage.setItem(STATE_KEY, JSON.stringify({ state, next: safeNext(next), t: Date.now() }));
+  } catch {
+    /* storage blocked: the return page will explain */
+  }
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: `${window.location.origin}/auth/google`,
+    response_type: "token",
+    scope: "openid email profile",
+    prompt: "select_account",
+    include_granted_scopes: "true",
+    state,
+  });
+  window.location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+};
+
+export const readGoogleRedirect = () => {
+  const h = new URLSearchParams(window.location.hash.slice(1));
+  // Remove the token from the address bar straight away.
+  window.history.replaceState(null, "", window.location.pathname);
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
+    localStorage.removeItem(STATE_KEY);
+  } catch {
+    saved = null;
+  }
+  const next = safeNext(saved?.next);
+  const error = h.get("error");
+  if (error) return { next, error: error === "access_denied" ? "Google sign-in was cancelled." : `Google sign-in failed (${error}).` };
+  const token = h.get("access_token");
+  if (!token || !saved || saved.state !== h.get("state") || Date.now() - saved.t > 15 * 60 * 1000)
+    return { next, error: "That sign-in link is invalid or has expired. Please try again." };
+  return { next, token };
+};

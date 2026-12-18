@@ -113,6 +113,9 @@ export const createLocalBackend = () => ({
   },
 
   prepareGoogle() {},
+  async signInWithGoogleToken() {
+    throw new Error("Google sign-in needs Firebase (see SETUP.md).");
+  },
   async takeAuthError() {
     return "";
   },
