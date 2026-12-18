@@ -32,6 +32,10 @@ export default class ErrorBoundary extends React.Component {
         <h1 className="h2">Something didn't <em>load</em></h1>
         <p className="muted">The site may have just been updated. Reloading usually fixes it.</p>
         <button className="btn" onClick={() => window.location.reload()}><span>Reload page</span></button>
+        <details className="crash-details">
+          <summary>Technical details</summary>
+          <code>{String(this.state.error?.message || this.state.error).slice(0, 400)}</code>
+        </details>
       </div>
     );
   }

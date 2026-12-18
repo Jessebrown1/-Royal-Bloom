@@ -1,7 +1,7 @@
 // Kim's Royal Bloom — service worker.
 // Makes the store installable, fast on repeat visits, and usable offline for
 // pages already visited. Live data (Firebase) and sign-in are never cached.
-const VERSION = "rb-v2";
+const VERSION = "rb-v3";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];

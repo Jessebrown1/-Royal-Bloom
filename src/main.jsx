@@ -14,21 +14,21 @@ import "./styles/admin.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
+    <ErrorBoundary>
     <BrowserRouter>
       <ThemeProvider>
         <AuthProvider>
         <StoreProvider>
           <CartProvider>
             <ToastProvider>
-              <ErrorBoundary>
-                <App />
-              </ErrorBoundary>
+              <App />
             </ToastProvider>
           </CartProvider>
         </StoreProvider>
         </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   </React.StrictMode>
 );
 

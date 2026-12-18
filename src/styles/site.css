@@ -1706,3 +1706,6 @@ body.is-loaded .hz-shot img { animation: shotImg 1.8s var(--ease) calc(var(--k) 
   .os-step-img { border-radius: 16px; }
   .os-hero-cta .btn { flex: 1 1 auto; }
 }
+.crash-details { max-width: 520px; font-size: 0.8rem; color: var(--mute); }
+.crash-details summary { cursor: pointer; }
+.crash-details code { display: block; margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); text-align: left; white-space: pre-wrap; word-break: break-word; }
