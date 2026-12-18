@@ -57,11 +57,29 @@ export const createFirebaseBackend = (config) => {
 
   // Finish a Google sign-in that came back from a full-page redirect (used on
   // phones that block pop-ups), and remember any error so the login page can show it.
+  // Only done when we really are coming back from Google (flag set just before leaving),
+  // so normal page loads never wait on Google's helper scripts — and we never wait
+  // more than 8 s, in case an ad blocker stops those scripts from loading.
+  const REDIRECT_FLAG = "rb_google_redirect";
   let redirectError = "";
-  const redirectDone = getRedirectResult(auth).catch((e) => {
-    console.error("Google sign-in (redirect) failed:", e?.code, e);
-    redirectError = `${friendly(e)}${e?.code ? ` (${e.code})` : ""}`;
-  });
+  let pending = false;
+  try {
+    pending = sessionStorage.getItem(REDIRECT_FLAG) === "1";
+    sessionStorage.removeItem(REDIRECT_FLAG);
+  } catch {
+    pending = false;
+  }
+  const redirectDone = pending
+    ? Promise.race([
+        getRedirectResult(auth),
+        new Promise((_, reject) =>
+          setTimeout(() => reject(Object.assign(new Error("Google sign-in took too long to finish. Please try again."), { code: "timeout" })), 8000)
+        ),
+      ]).catch((e) => {
+        console.error("Google sign-in (redirect) failed:", e?.code, e);
+        redirectError = `${friendly(e)}${e?.code ? ` (${e.code})` : ""}`;
+      })
+    : Promise.resolve();
 
   const wrap = (fn) => async (...args) => {
     try {
@@ -264,6 +282,11 @@ export const createFirebaseBackend = (config) => {
       // redirect is the most reliable option (pop-ups can lose touch with the
       // page in some browsers and installed apps). Local http testing uses the pop-up.
       if (config.authDomain === window.location.host) {
+        try {
+          sessionStorage.setItem(REDIRECT_FLAG, "1");
+        } catch {
+          /* private mode: the result is still picked up by the auth state listener */
+        }
         await signInWithRedirect(auth, provider);
         return;
       }
@@ -272,6 +295,11 @@ export const createFirebaseBackend = (config) => {
       } catch (e) {
         // Some phones block pop-ups — fall back to a full-page redirect.
         if (e?.code === "auth/popup-blocked" || e?.code === "auth/operation-not-supported-in-this-environment") {
+          try {
+            sessionStorage.setItem(REDIRECT_FLAG, "1");
+          } catch {
+            /* ignore */
+          }
           await signInWithRedirect(auth, provider);
           return;
         }
