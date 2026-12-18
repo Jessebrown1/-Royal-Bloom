@@ -1,0 +1,91 @@
+rules_version = '2';
+
+// Kim's Royal Bloom — Firestore security rules.
+// Paste into Firebase console → Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function shortString(v, max) {
+      return v is string && v.size() <= max;
+    }
+
+    // ---------- Catalog: everyone sees visible products; only admins change anything ----------
+    match /products/{productId} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // ---------- Store settings: public read, admin write ----------
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- Profiles ----------
+    function validNewProfile(d) {
+      return d.keys().hasOnly(['email', 'name', 'phone', 'role', 'createdAt'])
+        && d.role == 'customer'
+        && shortString(d.email, 200)
+        && shortString(d.name, 80)
+        && shortString(d.phone, 30)
+        && d.createdAt is int;
+    }
+
+    match /profiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid && validNewProfile(request.resource.data);
+      // Customers may only change their own name and phone — never their role or email.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone'])
+        && shortString(request.resource.data.name, 80)
+        && shortString(request.resource.data.phone, 30);
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------- Orders ----------
+    function validCustomer(c) {
+      return c is map
+        && c.keys().hasOnly(['name', 'phone', 'method', 'area', 'address', 'note'])
+        && c.name is string && c.name.size() > 0 && c.name.size() <= 80
+        && c.phone is string && c.phone.size() >= 9 && c.phone.size() <= 30
+        && c.method in ['delivery', 'pickup']
+        && (!('area' in c) || shortString(c.area, 100))
+        && (!('address' in c) || shortString(c.address, 200))
+        && (!('note' in c) || shortString(c.note, 500));
+    }
+
+    function validNewOrder(d, orderId) {
+      return d.keys().hasOnly(['id', 'userId', 'status', 'customer', 'items', 'subtotal', 'createdAt'])
+        && d.id == orderId && d.id.size() <= 40
+        && d.status == 'pending'
+        && validCustomer(d.customer)
+        && d.items is list && d.items.size() > 0 && d.items.size() <= 50
+        && d.subtotal is number && d.subtotal >= 0 && d.subtotal < 1000000
+        && d.createdAt is int
+        && (d.userId == null || (signedIn() && d.userId == request.auth.uid));
+    }
+
+    match /orders/{orderId} {
+      // Anyone can place an order: always "pending", well-formed, and only for themselves.
+      allow create: if validNewOrder(request.resource.data, orderId);
+      // Customers read their own; admins read and manage all.
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    // Anything not listed above is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
