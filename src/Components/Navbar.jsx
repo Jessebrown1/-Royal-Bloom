@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useCart } from "../context/contexts";
 import { useAuth, useStore } from "../context/contexts";
-import { ArrowIcon, CartIcon, CloseIcon, GridIcon, HeartIcon, SearchIcon, StoreIcon, UserIcon, WhatsAppIcon } from "./Icons";
+import { ArrowIcon, CartIcon, CloseIcon, GridIcon, HeartIcon, MailIcon, SearchIcon, SparkIcon, StoreIcon, UserIcon, WhatsAppIcon } from "./Icons";
+import { assets } from "../data/products";
 import { whatsappLink } from "../lib/util";
 import ThemeToggle from "./ThemeToggle";
 import SearchOverlay from "./SearchOverlay";
@@ -11,7 +12,7 @@ import SearchOverlay from "./SearchOverlay";
 const Navbar = () => {
   const { count, toggleCart } = useCart();
   const { wishlist, settings } = useStore();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [menu, setMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [nav, setNav] = useState({ scrolled: false, hidden: false });
@@ -46,7 +47,15 @@ const Navbar = () => {
 
   useEffect(() => {
     document.body.classList.toggle("menu-open", menu);
+    if (!menu) return;
+    const onKey = (e) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [menu]);
+
+  const close = () => setMenu(false);
+  const tab = menu ? 0 : -1;
+  const firstName = (profile?.name || user?.displayName || user?.email || "").split(/[ @]/)[0];
 
 
   return (
@@ -132,46 +141,80 @@ const Navbar = () => {
         </NavLink>
       </nav>
 
-      {/* Mobile: full-screen liquid-glass menu */}
-      <div className={`lg-menu ${menu ? "is-open" : ""}`} aria-hidden={!menu}>
-        <div className="lg-menu-bg" aria-hidden="true"><i /><i /><i /><i /></div>
-        <div className="lg-menu-glass">
-          <div className="lg-menu-head">
+      {/* Mobile: liquid-glass side sheet */}
+      <div className={`mm ${menu ? "is-open" : ""}`} aria-hidden={!menu}>
+        <button className="mm-backdrop" onClick={close} aria-label="Close menu" tabIndex={-1} />
+        <aside className="mm-sheet" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="mm-head mm-in" style={{ "--i": 0 }}>
             <span className="logo logo--sm"><small>Kim's</small><span>Royal Bloom</span></span>
-            <button className="lg-close" onClick={() => setMenu(false)} aria-label="Close menu" tabIndex={menu ? 0 : -1}>
+            <button className="mm-close" onClick={close} aria-label="Close menu" tabIndex={tab}>
               <CloseIcon />
             </button>
           </div>
 
-          <nav className="lg-links">
+          <button className="mm-search mm-in" style={{ "--i": 1 }} onClick={() => { close(); setSearchOpen(true); }} tabIndex={tab}>
+            <SearchIcon size={18} />
+            <span>Search beads, bracelets…</span>
+          </button>
+
+          <Link to={user ? "/account" : "/account/login"} className="mm-account mm-in" style={{ "--i": 2 }} onClick={close} tabIndex={tab}>
+            <span className="mm-avatar">{user ? firstName.charAt(0).toUpperCase() : <UserIcon size={18} />}</span>
+            <span className="mm-account-text">
+              <strong>{user ? `Hello, ${firstName}` : "Welcome"}</strong>
+              <small>{user ? "Your orders & custom requests" : "Log in or create an account"}</small>
+            </span>
+            <ArrowIcon size={16} />
+          </Link>
+
+          <Link to="/custom" className="mm-feature mm-in" style={{ "--i": 3 }} onClick={close} tabIndex={tab}>
+            <img src={assets.let5} alt="" />
+            <span className="mm-feature-text">
+              <small>Made for you</small>
+              <strong>Design your own piece</strong>
+            </span>
+            <span className="mm-feature-go"><ArrowIcon size={16} /></span>
+          </Link>
+
+          <nav className="mm-grid">
             {[
-              { to: "/shop", label: "Shop all" },
-              { to: "/custom", label: "Custom order" },
-              { to: "/wishlist", label: "Wishlist" },
-              { to: user ? "/account" : "/account/login", label: user ? "My account" : "Log in / Sign up" },
-              { to: "/about", label: "Our story" },
-              { to: "/contact", label: "Contact" },
-            ].map((l, i) => (
-              <Link key={l.to} to={l.to} style={{ "--i": i }} onClick={() => setMenu(false)} tabIndex={menu ? 0 : -1}>
-                <span>{l.label}</span>
-                <ArrowIcon size={18} />
-              </Link>
-            ))}
+              { to: "/", label: "Home", icon: StoreIcon },
+              { to: "/shop", label: "Shop all", icon: GridIcon },
+              { to: "/wishlist", label: "Saved", icon: HeartIcon, count: wishlist.length },
+              { label: "Bag", icon: CartIcon, count, onClick: () => { close(); toggleCart(); } },
+              { to: "/about", label: "Our story", icon: SparkIcon },
+              { to: "/contact", label: "Contact", icon: MailIcon },
+            ].map((l, i) => {
+              const inner = (
+                <>
+                  <span className="mm-tile-icon"><l.icon size={19} />{l.count > 0 && <b>{l.count}</b>}</span>
+                  <span>{l.label}</span>
+                </>
+              );
+              return l.to ? (
+                <NavLink key={l.label} to={l.to} end={l.to === "/"} className="mm-tile mm-in" style={{ "--i": i + 4 }} onClick={close} tabIndex={tab}>
+                  {inner}
+                </NavLink>
+              ) : (
+                <button key={l.label} className="mm-tile mm-in" style={{ "--i": i + 4 }} onClick={l.onClick} tabIndex={tab}>
+                  {inner}
+                </button>
+              );
+            })}
           </nav>
 
-          <div className="lg-foot">
-            <ThemeToggle className="lg-pill" withLabel />
+          <div className="mm-foot mm-in" style={{ "--i": 10 }}>
+            <ThemeToggle className="mm-pill" withLabel />
             <a
-              className="lg-pill lg-pill--wa"
+              className="mm-pill mm-pill--wa"
               href={whatsappLink(settings.whatsapp, "Hello Kim's Royal Bloom!")}
               target="_blank"
               rel="noreferrer"
-              tabIndex={menu ? 0 : -1}
+              tabIndex={tab}
             >
               <WhatsAppIcon size={16} /> WhatsApp
             </a>
           </div>
-        </div>
+        </aside>
       </div>
 
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
