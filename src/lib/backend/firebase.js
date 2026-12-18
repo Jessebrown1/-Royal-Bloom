@@ -257,6 +257,13 @@ export const createFirebaseBackend = (config) => {
     signInWithGoogle: wrap(async () => {
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
+      // On the live site sign-in runs through our own address, so a full-page
+      // redirect is the most reliable option (pop-ups can lose touch with the
+      // page in some browsers and installed apps). Local http testing uses the pop-up.
+      if (config.authDomain === window.location.host) {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
       try {
         await signInWithPopup(auth, provider);
       } catch (e) {
