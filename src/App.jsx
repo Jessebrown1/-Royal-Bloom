@@ -1,5 +1,6 @@
 // src/App.jsx
 import React, { lazy, Suspense, useEffect } from "react";
+import AdminLoading from "./admin/AdminLoading";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Navbar from "./Components/Navbar";
 import CartDrawer from "./Components/CartDrawer";
@@ -56,7 +57,7 @@ const App = () => {
 
   if (location.pathname.startsWith("/admin")) {
     return (
-      <Suspense fallback={<div className="admin-loading">Loading dashboard…</div>}>
+      <Suspense fallback={<AdminLoading />}>
         <Routes>
           <Route path="/admin/*" element={<AdminApp />} />
         </Routes>

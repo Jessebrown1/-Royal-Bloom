@@ -2,7 +2,11 @@
 // Who can read/write what is enforced by firestore.rules (see SETUP.md).
 import { initializeApp } from "firebase/app";
 import {
-  getAuth,
+  initializeAuth,
+  indexedDBLocalPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  browserPopupRedirectResolver,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -52,7 +56,12 @@ const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !=
 
 export const createFirebaseBackend = (config) => {
   const app = initializeApp(config);
-  const auth = getAuth(app);
+  // No pop-up/redirect helper up front: Google's helper scripts load only when
+  // someone actually uses "Continue with Google" (keeps every page fast).
+  const auth = initializeAuth(app, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+  });
+  const resolver = browserPopupRedirectResolver;
   const db = getFirestore(app);
 
   // Finish a Google sign-in that came back from a full-page redirect (used on
@@ -71,7 +80,7 @@ export const createFirebaseBackend = (config) => {
   }
   const redirectDone = pending
     ? Promise.race([
-        getRedirectResult(auth),
+        getRedirectResult(auth, resolver),
         new Promise((_, reject) =>
           setTimeout(() => reject(Object.assign(new Error("Google sign-in took too long to finish. Please try again."), { code: "timeout" })), 8000)
         ),
@@ -287,11 +296,11 @@ export const createFirebaseBackend = (config) => {
         } catch {
           /* private mode: the result is still picked up by the auth state listener */
         }
-        await signInWithRedirect(auth, provider);
+        await signInWithRedirect(auth, provider, resolver);
         return;
       }
       try {
-        await signInWithPopup(auth, provider);
+        await signInWithPopup(auth, provider, resolver);
       } catch (e) {
         // Some phones block pop-ups — fall back to a full-page redirect.
         if (e?.code === "auth/popup-blocked" || e?.code === "auth/operation-not-supported-in-this-environment") {
@@ -300,7 +309,7 @@ export const createFirebaseBackend = (config) => {
           } catch {
             /* ignore */
           }
-          await signInWithRedirect(auth, provider);
+          await signInWithRedirect(auth, provider, resolver);
           return;
         }
         throw e;

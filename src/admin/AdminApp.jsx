@@ -15,6 +15,7 @@ import Products from "./Products";
 import Orders from "./Orders";
 import Settings from "./Settings";
 import Requests from "./Requests";
+import AdminLoading from "./AdminLoading";
 
 const Gate = ({ children }) => (
   <div className="ad-login">
@@ -138,7 +139,7 @@ const AdminApp = () => {
   const { pathname } = useLocation();
   const pending = orders.filter((o) => o.status === "pending").length;
 
-  if (!ready) return <div className="admin-loading">Loading dashboard…</div>;
+  if (!ready) return <AdminLoading />;
   if (!user) return <AdminLogin />;
   if (!isAdmin) return <NoAccess email={profile?.email || user.email} onSignOut={signOut} />;
 
