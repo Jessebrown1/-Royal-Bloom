@@ -1,20 +1,17 @@
 // src/components/Navbar.jsx
 import React, { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useCart } from "../context/contexts";
 import { useAuth, useStore } from "../context/contexts";
-import { categories } from "../data/products";
 import { ArrowIcon, CartIcon, CloseIcon, GridIcon, HeartIcon, SearchIcon, StoreIcon, UserIcon, WhatsAppIcon } from "./Icons";
 import { whatsappLink } from "../lib/util";
-import { assets } from "../data/products";
 import ThemeToggle from "./ThemeToggle";
 import SearchOverlay from "./SearchOverlay";
 
 const Navbar = () => {
   const { count, toggleCart } = useCart();
-  const { wishlist, settings, products } = useStore();
+  const { wishlist, settings } = useStore();
   const { user } = useAuth();
-  const { pathname, search } = useLocation();
   const [menu, setMenu] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [nav, setNav] = useState({ scrolled: false, hidden: false });
@@ -51,8 +48,6 @@ const Navbar = () => {
     document.body.classList.toggle("menu-open", menu);
   }, [menu]);
 
-  const activeCat = new URLSearchParams(search).get("c");
-  const catActive = (id) => pathname === "/shop" && activeCat === id;
 
   return (
     <>
@@ -83,14 +78,9 @@ const Navbar = () => {
           </Link>
 
           <nav className="nav-links">
-            <NavLink to="/shop" end className={() => (pathname === "/shop" && !activeCat ? "active" : "")}>
+            <NavLink to="/shop">
               Shop All
             </NavLink>
-            {categories.map((c) => (
-              <Link key={c.id} to={`/shop?c=${c.id}`} className={catActive(c.id) ? "active" : ""}>
-                {c.label}
-              </Link>
-            ))}
             <NavLink to="/custom">Custom</NavLink>
             <NavLink to="/about">Our Story</NavLink>
           </nav>
@@ -153,22 +143,6 @@ const Navbar = () => {
             </button>
           </div>
 
-          <div className="lg-cats">
-            {categories.map((c, i) => (
-              <Link
-                key={c.id}
-                to={`/shop?c=${c.id}`}
-                className="lg-cat"
-                style={{ "--i": i }}
-                onClick={() => setMenu(false)}
-                tabIndex={menu ? 0 : -1}
-              >
-                <img src={products.find((p) => p.category === c.id)?.image || assets.let1} alt="" />
-                <span>{c.label}</span>
-              </Link>
-            ))}
-          </div>
-
           <nav className="lg-links">
             {[
               { to: "/shop", label: "Shop all" },
@@ -178,7 +152,7 @@ const Navbar = () => {
               { to: "/about", label: "Our story" },
               { to: "/contact", label: "Contact" },
             ].map((l, i) => (
-              <Link key={l.to} to={l.to} style={{ "--i": i + 4 }} onClick={() => setMenu(false)} tabIndex={menu ? 0 : -1}>
+              <Link key={l.to} to={l.to} style={{ "--i": i }} onClick={() => setMenu(false)} tabIndex={menu ? 0 : -1}>
                 <span>{l.label}</span>
                 <ArrowIcon size={18} />
               </Link>
