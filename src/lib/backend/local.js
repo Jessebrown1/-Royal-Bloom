@@ -112,6 +112,7 @@ export const createLocalBackend = () => ({
     save(K.settings, s);
   },
 
+  prepareGoogle() {},
   async takeAuthError() {
     return "";
   },

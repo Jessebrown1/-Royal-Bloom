@@ -1,5 +1,6 @@
 // src/Components/GoogleButton.jsx — "Continue with Google" (Firebase Auth).
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { backend } from "../lib/backend";
 import { useAuth } from "../context/contexts";
 
 const GoogleLogo = () => (
@@ -14,6 +15,7 @@ const GoogleLogo = () => (
 const GoogleButton = ({ next = "/account", className = "", onError }) => {
   const { signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
+  useEffect(() => backend.prepareGoogle(), []);
 
   const click = async () => {
     setBusy(true);

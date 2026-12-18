@@ -14,6 +14,7 @@ import {
   signInWithRedirect,
   getRedirectResult,
   GoogleAuthProvider,
+  signInWithCredential,
   signOut as fbSignOut,
   sendPasswordResetEmail,
   updateProfile as fbUpdateProfile,
@@ -32,6 +33,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { seedProducts } from "../../data/products";
+import { gisReady, googleAccessToken, loadGis } from "../googleIdentity";
 
 const friendly = (e) => {
   const code = e?.code || "";
@@ -41,7 +43,9 @@ const friendly = (e) => {
   if (code.includes("weak-password")) return "Use at least 8 characters for your password.";
   if (code.includes("invalid-email")) return "That email address doesn't look right.";
   if (code.includes("too-many-requests")) return "Too many attempts. Please wait a few minutes and try again.";
-  if (code.includes("popup-closed-by-user") || code.includes("cancelled-popup-request"))
+  if (code === "gis/popup_failed_to_open")
+    return "Your browser blocked the Google window. Allow pop-ups for this site and try again.";
+  if (code.includes("popup-closed-by-user") || code.includes("cancelled-popup-request") || code === "gis/popup_closed" || code === "gis/access_denied")
     return "Google sign-in was closed before it finished.";
   if (code.includes("unauthorized-domain"))
     return "This website address isn't allowed to sign in yet (Firebase → Authentication → Settings → Authorized domains).";
@@ -54,7 +58,7 @@ const friendly = (e) => {
 
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
-export const createFirebaseBackend = (config) => {
+export const createFirebaseBackend = (config, { googleClientId } = {}) => {
   const app = initializeApp(config);
   // No pop-up/redirect helper up front: Google's helper scripts load only when
   // someone actually uses "Continue with Google" (keeps every page fast).
@@ -284,7 +288,18 @@ export const createFirebaseBackend = (config) => {
     signIn: wrap(async ({ email, password }) => {
       await signInWithEmailAndPassword(auth, email, password);
     }),
+    // Start loading Google's sign-in script early (when a Google button appears),
+    // so the click can open Google's window straight away.
+    prepareGoogle() {
+      if (googleClientId) loadGis().catch(() => {});
+    },
     signInWithGoogle: wrap(async () => {
+      // Preferred: Google's own pop-up → access token → Firebase credential.
+      if (googleClientId && gisReady()) {
+        const token = await googleAccessToken(googleClientId);
+        await signInWithCredential(auth, GoogleAuthProvider.credential(null, token));
+        return;
+      }
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
       // On the live site sign-in runs through our own address, so a full-page

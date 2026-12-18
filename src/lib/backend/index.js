@@ -21,7 +21,7 @@ const firebaseConfig = {
 
 export const backend =
   firebaseConfig.apiKey && firebaseConfig.projectId
-    ? createFirebaseBackend(firebaseConfig)
+    ? createFirebaseBackend(firebaseConfig, { googleClientId: env.VITE_GOOGLE_CLIENT_ID })
     : createLocalBackend();
 
 export const isDemo = backend.mode === "local";
