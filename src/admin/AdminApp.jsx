@@ -1,9 +1,9 @@
 // src/admin/AdminApp.jsx — email/password gate, layout and routes for /admin.
 // Access is decided by the account's role (set in the database), not the browser.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth, useStore } from "../context/contexts";
-import { isDemo } from "../lib/backend";
+import { backend, isDemo } from "../lib/backend";
 import ThemeToggle from "../Components/ThemeToggle";
 import GoogleButton, { OrDivider } from "../Components/GoogleButton";
 import { assets } from "../data/products";
@@ -29,6 +29,9 @@ const AdminLogin = () => {
   const [reset, setReset] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  useEffect(() => {
+    backend.takeAuthError().then((m) => m && setErr(m));
+  }, []);
   const [shake, setShake] = useState(false);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));

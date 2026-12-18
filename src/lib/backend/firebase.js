@@ -59,7 +59,8 @@ export const createFirebaseBackend = (config) => {
   // phones that block pop-ups), and remember any error so the login page can show it.
   let redirectError = "";
   const redirectDone = getRedirectResult(auth).catch((e) => {
-    redirectError = friendly(e);
+    console.error("Google sign-in (redirect) failed:", e?.code, e);
+    redirectError = `${friendly(e)}${e?.code ? ` (${e.code})` : ""}`;
   });
 
   const wrap = (fn) => async (...args) => {
@@ -217,7 +218,9 @@ export const createFirebaseBackend = (config) => {
     }),
 
     // ----- auth -----
-    takeAuthError() {
+    // Resolves (once) with the error from a Google sign-in redirect, if any.
+    async takeAuthError() {
+      await redirectDone;
       const e = redirectError;
       redirectError = "";
       return e;

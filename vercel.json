@@ -64,6 +64,15 @@
           "value": "no-cache"
         }
       ]
+    },
+    {
+      "source": "/__/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ]
 }

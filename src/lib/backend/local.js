@@ -112,7 +112,7 @@ export const createLocalBackend = () => ({
     save(K.settings, s);
   },
 
-  takeAuthError() {
+  async takeAuthError() {
     return "";
   },
   async getUser() {

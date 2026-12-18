@@ -1,5 +1,5 @@
 // src/pages/AuthPages.jsx — log in, create account, forgot / reset password.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { backend } from "../lib/backend";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth, useToast } from "../context/contexts";
@@ -74,7 +74,11 @@ export const Login = () => {
   const [form, setForm] = useState({ email: "", password: "" });
   const [mode, setMode] = useState("login");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(() => backend.takeAuthError());
+  const [error, setError] = useState("");
+  // Show why a Google sign-in didn't finish (it comes back here after the redirect).
+  useEffect(() => {
+    backend.takeAuthError().then((m) => m && setError(m));
+  }, []);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   if (ready && user && mode === "login") return <Navigate to={next} replace />;
