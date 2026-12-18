@@ -1449,3 +1449,56 @@ body.is-loaded .hz-shot img { animation: shotImg 1.8s var(--ease) calc(var(--k) 
 @keyframes charmIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes charmSwing { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
 .mini-loader-name { font-size: 1.05rem; letter-spacing: 0.02em; color: var(--ink-2); }
+
+/* =====================================================================
+   Custom order requests
+   ===================================================================== */
+.cx-head { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(24px, 5vw, 64px); align-items: center; margin-bottom: clamp(30px, 5vw, 56px); }
+.cx-intro { display: grid; gap: 16px; justify-items: start; }
+.cx-intro > .muted { max-width: 46ch; font-size: 1.02rem; }
+.cx-steps { display: grid; gap: 10px; width: 100%; margin-top: 6px; }
+.cx-step { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.cx-step > span { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 0.86rem; }
+.cx-step strong { display: block; font-size: 0.98rem; }
+.cx-step p { color: var(--mute); font-size: 0.88rem; }
+.cx-visual { position: relative; height: clamp(300px, 36vw, 460px); }
+.cx-visual img { position: absolute; object-fit: cover; border-radius: 24px; box-shadow: var(--shadow); }
+.cx-visual img:first-child { left: 0; top: 0; width: 66%; height: 86%; }
+.cx-visual img:last-child { right: 0; bottom: 0; width: 46%; height: 58%; outline: 8px solid var(--bg); }
+
+.cx-form { max-width: 760px; margin: 0 auto; display: grid; gap: 22px; padding: clamp(20px, 3.5vw, 36px); background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow-sm); }
+.cx-form fieldset { display: grid; gap: 14px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.cx-form legend { font-family: var(--font-display); font-size: 1.45rem; font-weight: 500; margin-bottom: 10px; }
+.cx-form select { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 0.95rem; }
+.cx-form input[type="number"], .cx-form input[type="date"] { font-variant-numeric: tabular-nums; }
+.cx-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.cx-swatch { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 8px; border-radius: 99px; border: 1px solid var(--line-2); font-size: 0.84rem; transition: border-color 0.3s, background 0.3s, transform 0.3s var(--ease); }
+.cx-swatch i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25), inset 0 2px 3px rgba(255, 255, 255, 0.5); border: 1px solid rgba(0, 0, 0, 0.08); }
+.cx-swatch:hover { border-color: var(--ink); }
+.cx-swatch.is-on { border-color: var(--ink); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); transform: translateY(-1px); }
+.cx-photos { display: flex; flex-wrap: wrap; gap: 12px; }
+.cx-photo { position: relative; width: 110px; height: 130px; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.cx-photo img { width: 100%; height: 100%; object-fit: cover; }
+.cx-photo button { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, 0.6); color: #fff; }
+.cx-photo--add { display: grid; place-content: center; justify-items: center; gap: 6px; border: 1.5px dashed var(--line-2); color: var(--ink-2); font-size: 0.8rem; cursor: pointer; transition: border-color 0.3s, color 0.3s; }
+.cx-photo--add:hover { border-color: var(--accent); color: var(--accent); }
+.cx-done { max-width: 620px; margin: 0 auto; display: grid; gap: 14px; justify-items: center; text-align: center; padding: clamp(28px, 5vw, 50px); background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow-sm); }
+
+/* request status badges (account page) */
+.rstatus { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 99px; font-size: 0.76rem; font-weight: 600; white-space: nowrap; }
+.rstatus--new { color: #9a5d06; background: rgba(214, 140, 30, 0.14); }
+.rstatus--quoted { color: #2f5f9c; background: rgba(60, 110, 180, 0.13); }
+.rstatus--in-progress { color: #7a3fa0; background: rgba(140, 80, 190, 0.13); }
+.rstatus--completed { color: #1f7a4d; background: rgba(40, 150, 90, 0.13); }
+.rstatus--declined { color: #b3263d; background: rgba(200, 50, 70, 0.12); }
+.req-list { display: grid; gap: 10px; }
+.req-item { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.req-item img, .req-item .req-ph { width: 48px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--surface-2); }
+.req-item strong { display: block; }
+.req-item small { color: var(--mute); }
+.req-item p { font-size: 0.88rem; color: var(--ink-2); margin-top: 2px; }
+
+@media (max-width: 900px) {
+  .cx-head { grid-template-columns: 1fr; }
+  .cx-visual { height: 260px; order: -1; }
+}

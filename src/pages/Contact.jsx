@@ -1,5 +1,6 @@
 // src/pages/Contact.jsx — messages go straight to WhatsApp.
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { useStore } from "../context/contexts";
 import { whatsappLink } from "../lib/util";
 import { ArrowIcon, WhatsAppIcon } from "../Components/Icons";
@@ -37,6 +38,7 @@ const Contact = () => {
               <span>WhatsApp</span><ArrowIcon size={16} />
             </a>
           </li>
+          <li><Link to="/custom"><span>Custom order request</span><ArrowIcon size={16} /></Link></li>
           <li><span>Instagram</span></li>
           <li><span>TikTok</span></li>
         </ul>

@@ -20,6 +20,8 @@ export const StoreProvider = ({ children }) => {
   const [settings, setSettings] = useState(defaultSettings);
   const [fetched, setFetched] = useState({ key: "", list: [] });
   const [sessionOrders, setSessionOrders] = useState([]);
+  const [fetchedReq, setFetchedReq] = useState({ key: "", list: [] });
+  const [sessionReq, setSessionReq] = useState([]);
   const [wishlist, setWishlist] = useState(() => load("rb_wishlist_v1", []));
 
   useEffect(() => { save("rb_wishlist_v1", wishlist); }, [wishlist]);
@@ -61,6 +63,50 @@ export const StoreProvider = ({ children }) => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ordersKey]);
+
+  // Custom requests visible to whoever is signed in (own, or all for admins).
+  useEffect(() => {
+    if (!ordersKey) return;
+    let alive = true;
+    backend
+      .listRequests({ uid: user?.id, admin: isAdminRole })
+      .then((list) => alive && setFetchedReq({ key: ordersKey, list }))
+      .catch((e) => console.warn("Could not load requests:", e.message));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ordersKey]);
+
+  const requests = useMemo(() => {
+    const list = fetchedReq.key === ordersKey ? fetchedReq.list : [];
+    const ids = new Set(list.map((r) => r.id));
+    return [...sessionReq.filter((r) => !ids.has(r.id)), ...list].sort((a, b) => b.createdAt - a.createdAt);
+  }, [fetchedReq, ordersKey, sessionReq]);
+
+  const addRequest = useCallback(
+    async (req) => {
+      const full = { ...req, status: "new", userId: user?.id || null };
+      await backend.createRequest(full);
+      setSessionReq((prev) => [full, ...prev]);
+      return full;
+    },
+    [user?.id]
+  );
+
+  const updateRequest = useCallback(async (id, patch) => {
+    await backend.updateRequest(id, patch);
+    const fn = (list) => list.map((r) => (r.id === id ? { ...r, ...patch } : r));
+    setFetchedReq((f) => ({ ...f, list: fn(f.list) }));
+    setSessionReq(fn);
+  }, []);
+
+  const deleteRequest = useCallback(async (id) => {
+    await backend.deleteRequest(id);
+    const fn = (list) => list.filter((r) => r.id !== id);
+    setFetchedReq((f) => ({ ...f, list: fn(f.list) }));
+    setSessionReq(fn);
+  }, []);
 
   const orders = useMemo(() => {
     const fetchedList = fetched.key === ordersKey ? fetched.list : [];
@@ -161,6 +207,10 @@ export const StoreProvider = ({ children }) => {
   const isWished = useCallback((id) => wishlist.includes(id), [wishlist]);
 
   const value = {
+    requests,
+    addRequest,
+    updateRequest,
+    deleteRequest,
     products,
     productsReady,
     allProducts,

@@ -83,6 +83,41 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // ---------- Custom order requests ----------
+    function validPhoto(p) {
+      return p is string && p.size() < 450000 && p.matches('^data:image/(jpeg|png|webp);base64,.*');
+    }
+
+    function validNewRequest(d, requestId) {
+      return d.keys().hasOnly(['id', 'userId', 'status', 'type', 'occasion', 'size', 'colours', 'quantity',
+                               'budget', 'neededBy', 'details', 'photos', 'contact', 'createdAt'])
+        && d.id == requestId && d.id.size() <= 40
+        && d.status == 'new'
+        && d.type is string && d.type.size() > 0 && d.type.size() <= 40
+        && shortString(d.occasion, 40)
+        && shortString(d.size, 80)
+        && shortString(d.budget, 40)
+        && shortString(d.neededBy, 20)
+        && d.details is string && d.details.size() >= 10 && d.details.size() <= 1000
+        && d.colours is list && d.colours.size() <= 12
+        && d.quantity is int && d.quantity >= 1 && d.quantity <= 50
+        && d.photos is list && d.photos.size() <= 2
+        && (d.photos.size() < 1 || validPhoto(d.photos[0]))
+        && (d.photos.size() < 2 || validPhoto(d.photos[1]))
+        && d.contact is map && d.contact.keys().hasOnly(['name', 'phone', 'email'])
+        && d.contact.name is string && d.contact.name.size() > 0 && d.contact.name.size() <= 80
+        && d.contact.phone is string && d.contact.phone.size() >= 9 && d.contact.phone.size() <= 30
+        && (!('email' in d.contact) || shortString(d.contact.email, 200))
+        && d.createdAt is int
+        && (d.userId == null || (signedIn() && d.userId == request.auth.uid));
+    }
+
+    match /requests/{requestId} {
+      allow create: if validNewRequest(request.resource.data, requestId);
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
     // Anything not listed above is closed.
     match /{document=**} {
       allow read, write: if false;

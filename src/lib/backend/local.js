@@ -9,6 +9,7 @@ const K = {
   products: "rb_products_v1",
   orders: "rb_orders_v1",
   settings: "rb_settings_v1",
+  requests: "rb_requests_v1",
   users: "rb_users_v1",
   session: "rb_session_v1",
 };
@@ -88,6 +89,22 @@ export const createLocalBackend = () => ({
     save(K.orders, list);
   },
 
+  async listRequests() {
+    const u = currentUser();
+    if (!u) return [];
+    const all = load(K.requests, []);
+    return isAdmin(u.email) ? all : all.filter((r) => r.userId === u.id);
+  },
+  async createRequest(r) {
+    if (!save(K.requests, [{ ...r, status: "new" }, ...load(K.requests, [])]))
+      throw new Error("Browser storage is full — try smaller photos.");
+  },
+  async updateRequest(id, patch) {
+    save(K.requests, load(K.requests, []).map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  },
+  async deleteRequest(id) {
+    save(K.requests, load(K.requests, []).filter((r) => r.id !== id));
+  },
   async getSettings() {
     return load(K.settings, {});
   },

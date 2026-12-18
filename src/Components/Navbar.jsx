@@ -91,6 +91,7 @@ const Navbar = () => {
                 {c.label}
               </Link>
             ))}
+            <NavLink to="/custom">Custom</NavLink>
             <NavLink to="/about">Our Story</NavLink>
           </nav>
 
@@ -171,6 +172,7 @@ const Navbar = () => {
           <nav className="lg-links">
             {[
               { to: "/shop", label: "Shop all" },
+              { to: "/custom", label: "Custom order" },
               { to: "/wishlist", label: "Wishlist" },
               { to: user ? "/account" : "/account/login", label: user ? "My account" : "Log in / Sign up" },
               { to: "/about", label: "Our story" },

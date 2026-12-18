@@ -90,9 +90,17 @@ const OrderRow = ({ order }) => {
   );
 };
 
+const REQ_STATUS = {
+  new: "Received",
+  quoted: "Quote sent",
+  "in-progress": "Being made",
+  completed: "Completed",
+  declined: "Declined",
+};
+
 const Account = () => {
   const { user, profile, ready, signOut, updateProfile, isAdmin } = useAuth();
-  const { orders } = useStore();
+  const { orders, requests } = useStore();
   const toast = useToast();
   const { installed, canPrompt, ios, install } = useInstall();
   const [edit, setEdit] = useState(false);
@@ -195,6 +203,34 @@ const Account = () => {
           ) : (
             <ul className="orows">
               {mine.map((o) => <OrderRow key={o.id} order={o} />)}
+            </ul>
+          )}
+
+          <div className="sec-head" style={{ marginTop: 40 }}>
+            <div>
+              <p className="eyebrow">Made for you</p>
+              <h2 className="h2">Custom requests</h2>
+            </div>
+            <Link to="/custom" className="text-link">New request →</Link>
+          </div>
+          {requests.filter((r) => r.userId === user.id).length === 0 ? (
+            <div className="empty-state empty-state--page">
+              <p>Want something one of a kind? Tell us your idea and we'll quote on WhatsApp.</p>
+              <Link to="/custom" className="btn btn--sm"><span>Request a custom piece</span></Link>
+            </div>
+          ) : (
+            <ul className="req-list">
+              {requests.filter((r) => r.userId === user.id).map((r) => (
+                <li key={r.id} className="req-item">
+                  {r.photos?.[0] ? <img src={r.photos[0]} alt="" /> : <span className="req-ph" />}
+                  <div>
+                    <strong>{r.type}{r.quantity > 1 ? ` × ${r.quantity}` : ""}</strong>
+                    <small>{r.id} · {fmtDate(r.createdAt, false)}</small>
+                    {r.adminNote && <p>“{r.adminNote}”</p>}
+                  </div>
+                  <span className={`rstatus rstatus--${r.status}`}>{REQ_STATUS[r.status] || r.status}</span>
+                </li>
+              ))}
             </ul>
           )}
         </section>

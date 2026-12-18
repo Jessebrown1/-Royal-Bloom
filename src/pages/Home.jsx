@@ -3,10 +3,10 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useStore } from "../context/contexts";
 import { categories, categoryLabel, assets } from "../data/products";
-import { money, reducedMotion, whatsappLink } from "../lib/util";
+import { money, reducedMotion } from "../lib/util";
 import ProductCard from "../Components/ProductCard";
 import { SkeletonGrid } from "../Components/Skeleton";
-import { ArrowIcon, WhatsAppIcon } from "../Components/Icons";
+import { ArrowIcon } from "../Components/Icons";
 
 /* ---------- Hero: editorial split with photo mosaic + liquid-glass featured card ---------- */
 const heroShots = [
@@ -15,7 +15,7 @@ const heroShots = [
   { src: assets.let6, alt: "Tiger-eye and black bead bracelets" },
 ];
 
-const Hero = ({ featured, settings }) => {
+const Hero = ({ featured }) => {
   const [i, setI] = useState(0);
   const n = featured.length;
 
@@ -42,15 +42,9 @@ const Hero = ({ featured, settings }) => {
         </p>
         <div className="hz-ctas load-in" style={{ "--d": "520ms" }}>
           <Link to="/shop" className="btn magnetic"><span>Shop the collection</span></Link>
-          <a
-            className="btn btn--ghost magnetic"
-            href={whatsappLink(settings.whatsapp, "Hello Kim's Royal Bloom! I'd like to ask about a custom piece.")}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <WhatsAppIcon size={16} />
+          <Link to="/custom" className="btn btn--ghost magnetic">
             <span>Custom order</span>
-          </a>
+          </Link>
         </div>
         <ul className="hz-points load-in" style={{ "--d": "650ms" }}>
           <li><b>✦</b> Strung by hand</li>
@@ -176,7 +170,7 @@ const TheEdit = ({ products, loading }) => {
 
 /* ---------- Page ---------- */
 const Home = () => {
-  const { products, productsReady, settings } = useStore();
+  const { products, productsReady } = useStore();
   const featured = (products.filter((p) => p.featured).length ? products.filter((p) => p.featured) : products).slice(0, 4);
 
   const cats = categories.map((c) => {
@@ -188,7 +182,7 @@ const Home = () => {
 
   return (
     <>
-      <Hero featured={featured} settings={settings} />
+      <Hero featured={featured} />
 
       {/* CATEGORY RAIL */}
       <section className="section wrap">
@@ -246,15 +240,9 @@ const Home = () => {
             <p className="eyebrow">Made for you</p>
             <h2 className="h2">Want something <em>one of a kind?</em></h2>
             <p>Tell us your colours, size and style — we'll design a piece just for you and confirm everything on WhatsApp.</p>
-            <a
-              className="btn btn--wa magnetic"
-              href={whatsappLink(settings.whatsapp, "Hello Kim's Royal Bloom! I'd like a custom piece.")}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <WhatsAppIcon size={17} />
+            <Link to="/custom" className="btn btn--light magnetic">
               <span>Start a custom order</span>
-            </a>
+            </Link>
           </div>
         </div>
       </section>

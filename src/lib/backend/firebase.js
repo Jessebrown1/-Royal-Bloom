@@ -169,6 +169,40 @@ export const createFirebaseBackend = (config) => {
       await deleteDoc(doc(db, "orders", id));
     }),
 
+    // ----- custom requests -----
+    listRequests: wrap(async ({ uid, admin } = {}) => {
+      if (!uid) return [];
+      const q = admin
+        ? collection(db, "requests")
+        : query(collection(db, "requests"), where("userId", "==", uid));
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => d.data()).sort((a, b) => b.createdAt - a.createdAt);
+    }),
+    createRequest: wrap(async (r) => {
+      await setDoc(doc(db, "requests", r.id), {
+        id: r.id,
+        userId: r.userId || null,
+        status: "new",
+        type: r.type,
+        occasion: r.occasion || "",
+        size: r.size || "",
+        colours: r.colours || [],
+        quantity: r.quantity,
+        budget: r.budget || "",
+        neededBy: r.neededBy || "",
+        details: r.details,
+        photos: r.photos || [],
+        contact: clean({ name: r.contact.name, phone: r.contact.phone, email: r.contact.email || "" }),
+        createdAt: r.createdAt || Date.now(),
+      });
+    }),
+    updateRequest: wrap(async (id, patch) => {
+      await updateDoc(doc(db, "requests", id), clean({ status: patch.status, adminNote: patch.adminNote }));
+    }),
+    deleteRequest: wrap(async (id) => {
+      await deleteDoc(doc(db, "requests", id));
+    }),
+
     // ----- settings -----
     getSettings: wrap(async () => {
       const snap = await getDoc(doc(db, "settings", "store"));

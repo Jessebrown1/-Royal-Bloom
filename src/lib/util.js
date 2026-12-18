@@ -44,6 +44,26 @@ export const newOrderId = () => {
   return `RB-${Date.now().toString(36).toUpperCase().slice(-4)}-${tail}`;
 };
 
+export const newRequestId = () => newOrderId().replace("RB-", "CR-");
+
+export const buildRequestMessage = (r) => {
+  const lines = [
+    `Hello ${STORE.name}! I'd like a custom piece.`,
+    "",
+    `*Request ${r.id}*`,
+    `Piece: ${r.type}${r.quantity > 1 ? ` × ${r.quantity}` : ""}`,
+  ];
+  if (r.occasion) lines.push(`Occasion: ${r.occasion}`);
+  if (r.size) lines.push(`Size: ${r.size}`);
+  if (r.colours?.length) lines.push(`Colours: ${r.colours.join(", ")}`);
+  if (r.budget) lines.push(`Budget: ${r.budget}`);
+  if (r.neededBy) lines.push(`Needed by: ${r.neededBy}`);
+  lines.push("", r.details, "", `Name: ${r.contact.name}`, `Phone: ${r.contact.phone}`);
+  if (r.photos?.length) lines.push("", `(${r.photos.length} inspiration photo${r.photos.length > 1 ? "s" : ""} attached to my request)`);
+  lines.push("", "Please send me a quote. Thank you!");
+  return lines.join("\n");
+};
+
 export const digitsOnly = (s) => (s || "").replace(/\D/g, "");
 
 export const whatsappLink = (number, text) =>

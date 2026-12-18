@@ -120,6 +120,9 @@ const Product = () => {
             <Accordion title="Care">
               <p>Store separately in a soft pouch. Keep away from perfume, lotion and water, and wipe gently with a dry cloth to keep the shine.</p>
             </Accordion>
+            <Accordion title="Want it customised?">
+              <p>Different size, colours, initials or a matching set? <Link to="/custom" className="text-link">Request a custom version →</Link></p>
+            </Accordion>
             <Accordion title="How ordering works">
               <p>Add pieces to your bag and check out — your order opens in WhatsApp, already written for you. We confirm availability, delivery fee and payment there.</p>
             </Accordion>

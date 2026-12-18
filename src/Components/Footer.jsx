@@ -43,6 +43,7 @@ const Footer = () => {
 
         <div className="footer-col">
           <p className="eyebrow">Help</p>
+          <Link to="/custom">Custom orders</Link>
           <Link to="/contact">Contact</Link>
           <Link to="/cart">Your Bag</Link>
           <Link to="/wishlist">Wishlist</Link>

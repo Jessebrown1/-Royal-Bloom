@@ -8,12 +8,13 @@ import ThemeToggle from "../Components/ThemeToggle";
 import GoogleButton, { OrDivider } from "../Components/GoogleButton";
 import { assets } from "../data/products";
 import {
-  BellIcon, BoxIcon, ChartIcon, LockIcon, LogoutIcon, MailIcon, MenuIcon, ReceiptIcon, SettingsIcon, ShieldIcon, StoreIcon,
+  BellIcon, BoxIcon, ChartIcon, SparkIcon, LockIcon, LogoutIcon, MailIcon, MenuIcon, ReceiptIcon, SettingsIcon, ShieldIcon, StoreIcon,
 } from "../Components/Icons";
 import Overview from "./Overview";
 import Products from "./Products";
 import Orders from "./Orders";
 import Settings from "./Settings";
+import Requests from "./Requests";
 
 const Gate = ({ children }) => (
   <div className="ad-login">
@@ -122,13 +123,15 @@ const nav = [
   { to: "/admin", label: "Overview", icon: ChartIcon, end: true },
   { to: "/admin/products", label: "Products", icon: BoxIcon },
   { to: "/admin/orders", label: "Orders", icon: ReceiptIcon },
+  { to: "/admin/requests", label: "Requests", icon: SparkIcon },
   { to: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ];
 
 const AdminApp = () => {
   const { user, profile, ready, isAdmin, signOut } = useAuth();
   const [sideOpen, setSideOpen] = useState(false);
-  const { orders } = useStore();
+  const { orders, requests } = useStore();
+  const newRequests = requests.filter((r) => r.status === "new").length;
   const { pathname } = useLocation();
   const pending = orders.filter((o) => o.status === "pending").length;
 
@@ -155,6 +158,7 @@ const AdminApp = () => {
               <n.icon size={17} />
               <span>{n.label}</span>
               {n.label === "Orders" && pending > 0 && <b className="ad-pill">{pending}</b>}
+              {n.label === "Requests" && newRequests > 0 && <b className="ad-pill">{newRequests}</b>}
             </NavLink>
           ))}
         </nav>
@@ -192,6 +196,7 @@ const AdminApp = () => {
             <Route index element={<Overview />} />
             <Route path="products" element={<Products />} />
             <Route path="orders" element={<Orders />} />
+            <Route path="requests" element={<Requests />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Overview />} />
           </Routes>
