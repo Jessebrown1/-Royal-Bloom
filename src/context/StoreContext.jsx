@@ -1,11 +1,15 @@
 // src/context/StoreContext.jsx — catalog, orders, wishlist and settings,
 // loaded from the backend (Firebase, or demo mode in this browser).
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StoreContext, useAuth } from "./contexts";
 import { seedProducts, resolveImage } from "../data/products";
 import { STORE } from "../config";
 import { backend, isDemo } from "../lib/backend";
 import { load, save } from "../lib/util";
+
+// Admin dashboard listens for these to show real-time notifications.
+const emitAdmin = (type, payload) => window.dispatchEvent(new CustomEvent("rb-admin", { detail: { type, payload } }));
+const LOW_STOCK = 3;
 
 const defaultSettings = {
   whatsapp: STORE.whatsapp,
@@ -45,36 +49,73 @@ export const StoreProvider = ({ children }) => {
       .catch(() => {});
   }, [reloadProducts]);
 
-  // Admin sees hidden products too once signed in.
-  useEffect(() => {
-    if (isAdminRole) reloadProducts(true);
-  }, [isAdminRole, reloadProducts]);
+  // What the admin has already seen, so only genuinely new things raise a notification.
+  const seen = useRef({ orders: null, requests: null, stock: null });
 
-  // Orders visible to whoever is signed in (own orders, or all for admins).
+  // Admin sees hidden products too, kept live (stock changes, edits from another device).
+  useEffect(() => {
+    if (!isAdminRole) return;
+    seen.current.stock = null;
+    return backend.watchProducts(
+      { admin: true },
+      (list) => {
+        const before = seen.current.stock;
+        if (before) {
+          list.forEach((p) => {
+            const was = before.get(p.id);
+            if (was !== undefined && p.stock < was && p.stock <= LOW_STOCK) emitAdmin("stock", p);
+          });
+        }
+        seen.current.stock = new Map(list.map((p) => [p.id, p.stock]));
+        setRawProducts(list);
+        setProductsReady(true);
+      },
+      (e) => console.warn("Live products stopped:", e.message)
+    );
+  }, [isAdminRole]);
+
+  // Orders visible to whoever is signed in (own orders, or all for admins) — live.
+  const [live, setLive] = useState({ key: "", on: false });
   useEffect(() => {
     if (!ordersKey) return;
-    let alive = true;
-    backend
-      .listOrders({ uid: user?.id, admin: isAdminRole })
-      .then((list) => alive && setFetched({ key: ordersKey, list }))
-      .catch((e) => console.warn("Could not load orders:", e.message));
-    return () => {
-      alive = false;
-    };
+    seen.current.orders = null;
+    seen.current.requests = null;
+    return backend.watchOrders(
+      { uid: user?.id, admin: isAdminRole },
+      (list) => {
+        if (isAdminRole) {
+          const before = seen.current.orders;
+          if (before) list.filter((o) => !before.has(o.id)).forEach((o) => emitAdmin("order", o));
+          else emitAdmin("baseline-orders", list);
+          seen.current.orders = new Set(list.map((o) => o.id));
+        }
+        setFetched({ key: ordersKey, list });
+        setLive({ key: ordersKey, on: true });
+      },
+      (e) => {
+        console.warn("Live orders stopped:", e.message);
+        setLive({ key: ordersKey, on: false });
+      }
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ordersKey]);
 
-  // Custom requests visible to whoever is signed in (own, or all for admins).
+  // Custom requests visible to whoever is signed in (own, or all for admins) — live.
   useEffect(() => {
     if (!ordersKey) return;
-    let alive = true;
-    backend
-      .listRequests({ uid: user?.id, admin: isAdminRole })
-      .then((list) => alive && setFetchedReq({ key: ordersKey, list }))
-      .catch((e) => console.warn("Could not load requests:", e.message));
-    return () => {
-      alive = false;
-    };
+    return backend.watchRequests(
+      { uid: user?.id, admin: isAdminRole },
+      (list) => {
+        if (isAdminRole) {
+          const before = seen.current.requests;
+          if (before) list.filter((r) => !before.has(r.id)).forEach((r) => emitAdmin("request", r));
+          else emitAdmin("baseline-requests", list);
+          seen.current.requests = new Set(list.map((r) => r.id));
+        }
+        setFetchedReq({ key: ordersKey, list });
+      },
+      (e) => console.warn("Live requests stopped:", e.message)
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ordersKey]);
 
@@ -207,6 +248,9 @@ export const StoreProvider = ({ children }) => {
   const isWished = useCallback((id) => wishlist.includes(id), [wishlist]);
 
   const value = {
+    isLive: live.on && live.key === ordersKey,
+    ordersLoaded: fetched.key === ordersKey,
+    requestsLoaded: fetchedReq.key === ordersKey,
     requests,
     addRequest,
     updateRequest,

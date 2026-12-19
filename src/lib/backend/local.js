@@ -5,6 +5,20 @@ import { seedProducts } from "../../data/products";
 import { STORE } from "../../config";
 import { load, save } from "../util";
 
+// Re-read on changes from other tabs and every few seconds; returns an unsubscribe.
+const poll = (read, cb) => {
+  let alive = true;
+  const run = () => read().then((v) => alive && cb(v)).catch(() => {});
+  run();
+  const t = setInterval(run, 5000);
+  window.addEventListener("storage", run);
+  return () => {
+    alive = false;
+    clearInterval(t);
+    window.removeEventListener("storage", run);
+  };
+};
+
 const K = {
   products: "rb_products_v1",
   orders: "rb_orders_v1",
@@ -70,6 +84,20 @@ export const createLocalBackend = () => ({
     save(K.products, list);
   },
 
+  // Demo mode: "live" updates by re-reading this browser's storage.
+  watchProducts(opts, cb) {
+    return poll(() => this.listProducts(opts), cb);
+  },
+  watchOrders(opts, cb) {
+    return poll(() => this.listOrders(opts), cb);
+  },
+  watchRequests(opts, cb) {
+    return poll(() => this.listRequests(opts), cb);
+  },
+  async saveAdminPrefs(uid, prefs) {
+    save(`rb_admin_prefs_${uid}`, prefs);
+  },
+
   async listOrders() {
     const u = currentUser();
     if (!u) return [];
@@ -128,7 +156,7 @@ export const createLocalBackend = () => ({
   },
   async getProfile(user) {
     const u = users().find((x) => x.id === user.id) || {};
-    return { id: user.id, email: u.email, name: u.name || "", phone: u.phone || "", role: isAdmin(u.email) ? "admin" : "customer" };
+    return { id: user.id, email: u.email, name: u.name || "", phone: u.phone || "", role: isAdmin(u.email) ? "admin" : "customer", adminPrefs: load(`rb_admin_prefs_${user.id}`, null) };
   },
   async signUp({ name, email, phone, password }) {
     const list = users();

@@ -2,11 +2,11 @@
 import React, { useState } from "react";
 import { useStore, useToast } from "../context/contexts";
 import { digitsOnly, downloadFile, whatsappLink } from "../lib/util";
-import { DownloadIcon, WhatsAppIcon } from "../Components/Icons";
+import { DownloadIcon, PaletteIcon, WhatsAppIcon } from "../Components/Icons";
 import { LocalDataNote } from "./shared";
 import { isDemo } from "../lib/backend";
 
-const Settings = () => {
+const Settings = ({ onAppearance }) => {
   const { settings, updateSettings, allProducts, orders, replaceProducts, replaceOrders, resetProducts } = useStore();
   const toast = useToast();
   const [f, setF] = useState(settings);
@@ -55,6 +55,16 @@ const Settings = () => {
   return (
     <div className="ad-stack ad-narrow">
       <LocalDataNote />
+
+      <section className="ad-card ad-ap-card">
+        <div className="ad-card-head">
+          <div>
+            <h2>Dashboard appearance</h2>
+            <p className="ad-muted">Accent colour, light or dark, density, corners and effects — saved to your account.</p>
+          </div>
+          <button type="button" className="btn btn--sm" onClick={onAppearance}><PaletteIcon size={15} /><span>Customize</span></button>
+        </div>
+      </section>
 
       <form className="ad-card" onSubmit={save}>
         <div className="ad-card-head"><h2>Store</h2></div>

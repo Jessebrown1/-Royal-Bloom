@@ -15,7 +15,9 @@ const GoogleLogo = () => (
 const GoogleButton = ({ next = "/account", className = "", onError }) => {
   const { signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
-  useEffect(() => backend.prepareGoogle(), []);
+  useEffect(() => {
+    backend.prepareGoogle();
+  }, []);
 
   const click = async () => {
     setBusy(true);

@@ -31,6 +31,7 @@ import {
   query,
   where,
   writeBatch,
+  onSnapshot,
 } from "firebase/firestore";
 import { seedProducts } from "../../data/products";
 import { gisReady, googleAccessToken, loadGis, startGoogleRedirect } from "../googleIdentity";
@@ -134,6 +135,26 @@ export const createFirebaseBackend = (config, { googleClientId } = {}) => {
     mode: "firebase",
 
     // ----- catalog -----
+    // ----- live updates (admin dashboard + customers' own orders) -----
+    watchProducts({ admin } = {}, cb, onError) {
+      const q = admin ? collection(db, "products") : query(collection(db, "products"), where("active", "==", true));
+      return onSnapshot(q, (snap) => cb(snap.docs.map(toProduct).sort((a, b) => a.id - b.id)), (e) => onError?.(e));
+    },
+    watchOrders({ uid, admin } = {}, cb, onError) {
+      if (!uid) return () => {};
+      const q = admin ? collection(db, "orders") : query(collection(db, "orders"), where("userId", "==", uid));
+      return onSnapshot(q, (snap) => cb(snap.docs.map((d) => d.data()).sort((a, b) => b.createdAt - a.createdAt)), (e) => onError?.(e));
+    },
+    watchRequests({ uid, admin } = {}, cb, onError) {
+      if (!uid) return () => {};
+      const q = admin ? collection(db, "requests") : query(collection(db, "requests"), where("userId", "==", uid));
+      return onSnapshot(q, (snap) => cb(snap.docs.map((d) => d.data()).sort((a, b) => b.createdAt - a.createdAt)), (e) => onError?.(e));
+    },
+    // Dashboard look (theme, notifications) follows the admin across devices.
+    saveAdminPrefs: wrap(async (uid, prefs) => {
+      await updateDoc(doc(db, "profiles", uid), { adminPrefs: prefs });
+    }),
+
     listProducts: wrap(async ({ admin } = {}) => {
       const q = admin
         ? collection(db, "products")
@@ -273,6 +294,7 @@ export const createFirebaseBackend = (config, { googleClientId } = {}) => {
         name: data.name || user.displayName || "",
         phone: data.phone || "",
         role: data.role || "customer",
+        adminPrefs: data.adminPrefs || null,
       };
     }),
     signUp: wrap(async ({ name, email, phone, password }) => {

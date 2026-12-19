@@ -1,14 +1,14 @@
 // src/admin/AdminApp.jsx — email/password gate, layout and routes for /admin.
 // Access is decided by the account's role (set in the database), not the browser.
 import React, { useEffect, useState } from "react";
-import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth, useStore } from "../context/contexts";
 import { backend, isDemo } from "../lib/backend";
 import ThemeToggle from "../Components/ThemeToggle";
 import GoogleButton, { OrDivider } from "../Components/GoogleButton";
 import { assets } from "../data/products";
 import {
-  BellIcon, BoxIcon, ChartIcon, SparkIcon, LockIcon, LogoutIcon, MailIcon, MenuIcon, ReceiptIcon, SettingsIcon, ShieldIcon, StoreIcon,
+  BoxIcon, ChartIcon, PaletteIcon, SparkIcon, LockIcon, LogoutIcon, MailIcon, MenuIcon, ReceiptIcon, SettingsIcon, ShieldIcon, StoreIcon,
 } from "../Components/Icons";
 import Overview from "./Overview";
 import Products from "./Products";
@@ -16,6 +16,10 @@ import Orders from "./Orders";
 import Settings from "./Settings";
 import Requests from "./Requests";
 import AdminLoading from "./AdminLoading";
+import Appearance from "./Appearance";
+import { NotifyBell, NotifyPops } from "./Notifications";
+import { usePrefs } from "./prefs";
+import { useNotifications } from "./useNotifications";
 
 const Gate = ({ children }) => (
   <div className="ad-login">
@@ -133,23 +137,42 @@ const nav = [
 
 const AdminApp = () => {
   const { user, profile, ready, isAdmin, signOut, profileBlocked } = useAuth();
-  const [sideOpen, setSideOpen] = useState(false);
-  const { orders, requests } = useStore();
-  const newRequests = requests.filter((r) => r.status === "new").length;
-  const { pathname } = useLocation();
-  const pending = orders.filter((o) => o.status === "pending").length;
-
   if (!ready) return <AdminLoading blocked={profileBlocked} />;
   if (!user) return <AdminLogin />;
   if (!isAdmin) return <NoAccess email={profile?.email || user.email} onSignOut={signOut} />;
+  return <AdminShell profile={profile} signOut={signOut} />;
+};
+
+const AdminShell = ({ profile, signOut }) => {
+  const [sideOpen, setSideOpen] = useState(false);
+  const [apOpen, setApOpen] = useState(false);
+  const { orders, requests, isLive } = useStore();
+  const newRequests = requests.filter((r) => r.status === "new").length;
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const pending = orders.filter((o) => o.status === "pending").length;
+  const { prefs, update, reset } = usePrefs(profile);
+  const n = useNotifications(prefs, (x) => navigate(x.to));
+  const openNote = (x) => {
+    n.markRead(x.id);
+    navigate(x.to);
+  };
 
   const logout = () => signOut();
   const firstName = (profile?.name || "Admin").split(" ")[0];
-
-  const title = nav.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)))?.label || "Admin";
+  const title = nav.find((x) => (x.end ? pathname === x.to : pathname.startsWith(x.to)))?.label || "Admin";
 
   return (
-    <div className={`ad ${sideOpen ? "side-open" : ""}`}>
+    <div
+      className={`ad ${sideOpen ? "side-open" : ""}`}
+      data-accent=""
+      data-density={prefs.density}
+      data-radius={prefs.radius}
+      data-font={prefs.font}
+      data-glow={prefs.glow ? "on" : "off"}
+      data-motion={prefs.motion ? "on" : "off"}
+      style={{ "--pick": prefs.accent }}
+    >
       <div className="ad-bg" aria-hidden="true"><i /><i /><i /></div>
       <aside className="ad-side">
         <Link to="/admin" className="logo ad-logo" onClick={() => setSideOpen(false)}>
@@ -157,17 +180,18 @@ const AdminApp = () => {
         </Link>
         <p className="ad-side-label">Menu</p>
         <nav className="ad-nav">
-          {nav.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} onClick={() => setSideOpen(false)}>
-              <n.icon size={17} />
-              <span>{n.label}</span>
-              {n.label === "Orders" && pending > 0 && <b className="ad-pill">{pending}</b>}
-              {n.label === "Requests" && newRequests > 0 && <b className="ad-pill">{newRequests}</b>}
+          {nav.map((x) => (
+            <NavLink key={x.to} to={x.to} end={x.end} onClick={() => setSideOpen(false)}>
+              <x.icon size={17} />
+              <span>{x.label}</span>
+              {x.label === "Orders" && pending > 0 && <b className="ad-pill">{pending}</b>}
+              {x.label === "Requests" && newRequests > 0 && <b className="ad-pill">{newRequests}</b>}
             </NavLink>
           ))}
         </nav>
         <div className="ad-side-foot">
           <p className="ad-side-label">Store</p>
+          <button className="ad-nav-btn" onClick={() => { setApOpen(true); setSideOpen(false); }}><PaletteIcon size={17} /><span>Appearance</span></button>
           <Link to="/" className="ad-nav-btn"><StoreIcon size={17} /><span>View store</span></Link>
           <button className="ad-nav-btn" onClick={logout}><LogoutIcon size={17} /><span>Log out</span></button>
         </div>
@@ -184,11 +208,14 @@ const AdminApp = () => {
             <h1>{title}</h1>
           </div>
           <div className="ad-top-right">
+            <span className={`ad-live ${isLive ? "is-on" : ""}`} title={isLive ? "Updates arrive instantly" : "Connecting…"}>
+              <i />{isLive ? "Live" : "Connecting"}
+            </span>
+            <button className="icon-btn" onClick={() => setApOpen(true)} aria-label="Customize appearance" title="Appearance">
+              <PaletteIcon />
+            </button>
             <ThemeToggle />
-            <Link to="/admin/orders" className="icon-btn ad-bell" aria-label={`${pending} pending orders`}>
-              <BellIcon />
-              {pending > 0 && <span className="ad-bell-dot" />}
-            </Link>
+            <NotifyBell n={n} prefs={prefs} update={update} onOpen={openNote} />
             <div className="ad-user">
               <span className="ad-avatar">{firstName.charAt(0).toUpperCase()}</span>
               <span className="ad-user-text"><strong>{firstName}</strong><small>{profile?.email}</small></span>
@@ -201,11 +228,14 @@ const AdminApp = () => {
             <Route path="products" element={<Products />} />
             <Route path="orders" element={<Orders />} />
             <Route path="requests" element={<Requests />} />
-            <Route path="settings" element={<Settings />} />
+            <Route path="settings" element={<Settings onAppearance={() => setApOpen(true)} />} />
             <Route path="*" element={<Overview />} />
           </Routes>
         </div>
       </div>
+
+      <NotifyPops n={n} onOpen={openNote} />
+      <Appearance open={apOpen} onClose={() => setApOpen(false)} prefs={prefs} update={update} reset={reset} />
     </div>
   );
 };
